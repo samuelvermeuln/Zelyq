@@ -6,7 +6,11 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     command: ["node", "apps/agent/dist/index.js"]
+    network_mode: service:server
+    depends_on:
+      - server
     environment:
+      DATABASE_URL: ${DATABASE_URL:-file:/data/zelyq.db}
       # Set the key for whichever provider you selected; the other stays empty.
       ZELYQ_PROVIDER: ${ZELYQ_PROVIDER:-anthropic}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -19,25 +23,33 @@ services:
       ZELYQ_CORS_ORIGIN: ${ZELYQ_CORS_ORIGIN:-http://localhost:8787}
     volumes:
       - zelyq-data:/data
-    expose:
-      - "8788"
-      - "4300-4399"
     restart: unless-stopped
 
   server:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    depends_on:
-      - agent
     environment:
       DATABASE_URL: ${DATABASE_URL:-file:/data/zelyq.db}
-      ZELYQ_AGENT_URL: http://agent:8788
+      ZELYQ_AGENT_URL: http://127.0.0.1:8788
+      ZELYQ_ALLOW_SAME_SITE_PREVIEWS: "true"
+      ZELYQ_PUBLIC_URL: https://zelyq.holdingtech.com.br
       ZELYQ_PROVIDER: ${ZELYQ_PROVIDER:-anthropic}
       ZELYQ_MODEL: ${ZELYQ_MODEL:-}
       ZELYQ_RUNTIME: local
       ZELYQ_WORKSPACE_DIR: /data/workspace
       ZELYQ_CORS_ORIGIN: ${ZELYQ_CORS_ORIGIN:-http://localhost:8787}
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=dokploy-network'
+      - 'traefik.http.routers.zelyq-preview.rule=HostRegexp(`^[a-z0-9-]+[.]preview[.]holdingtech[.]com[.]br$$`)'
+      - 'traefik.http.routers.zelyq-preview.entrypoints=websecure'
+      - 'traefik.http.routers.zelyq-preview.tls=true'
+      - 'traefik.http.routers.zelyq-preview.service=zelyq-preview'
+      - 'traefik.http.services.zelyq-preview.loadbalancer.server.port=8787'
+    networks:
+      - default
+      - dokploy-network
     ports:
       - "${ZELYQ_PORT:-8787}:8787"
     volumes:
@@ -62,3 +74,7 @@ services:
 volumes:
   zelyq-data:
   # zelyq-postgres:
+
+networks:
+  dokploy-network:
+    external: true
