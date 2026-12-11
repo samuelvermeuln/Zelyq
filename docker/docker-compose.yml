@@ -45,6 +45,8 @@ services:
       - 'traefik.http.routers.zelyq-preview.rule=HostRegexp(`^[a-z0-9-]+[.]preview[.]holdingtech[.]com[.]br$$`)'
       - 'traefik.http.routers.zelyq-preview.entrypoints=websecure'
       - 'traefik.http.routers.zelyq-preview.tls=true'
+      - 'traefik.http.routers.zelyq-preview.tls.certresolver=letsencrypt-dns'
+      - 'traefik.http.routers.zelyq-preview.tls.domains[0].main=*.preview.holdingtech.com.br'
       - 'traefik.http.routers.zelyq-preview.service=zelyq-preview'
       - 'traefik.http.services.zelyq-preview.loadbalancer.server.port=8787'
     networks:
